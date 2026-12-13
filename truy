@@ -1,0 +1,93 @@
+
+--========================================
+--             TRUYS HUB V1.0
+--========================================
+
+local success, Rayfield = pcall(function()
+    return loadstring(game:HttpGet(
+        "https://sirius.menu/rayfield"
+    ))()
+end)
+
+if not success or not Rayfield then
+    warn("Không thể tải thư viện Rayfield!")
+    return
+end
+
+local Window = Rayfield:CreateWindow({
+    Name = "Truys Hub V1.0",
+    Icon = 121616199388250,
+
+    LoadingTitle = "TRUYS HUB",
+    LoadingSubtitle = "By Sucothi11",
+
+    Theme = "Default",
+
+    DisableRayfieldPrompts = false,
+    DisableBuildWarnings = true,
+
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "TruysHub",
+        FileName = "TruysHubV1"
+    },
+
+    Discord = {
+        Enabled = false,
+        Invite = "",
+        RememberJoins = false
+    },
+
+    KeySystem = false
+})
+
+-- TAB CHÍNH
+local Main = Window:CreateTab("Chính", 4483362458)
+
+Main:CreateSection("Thông tin")
+
+Main:CreateParagraph({
+    Title = "TRUYS HUB V1.0",
+    Content = "Phiên bản: 1.0\nNgười tạo: Sucothi11\nNgôn ngữ: Tiếng Việt"
+})
+
+Main:CreateSection("Chức năng")
+
+Main:CreateButton({
+    Name = "Thông báo",
+    Callback = function()
+        Rayfield:Notify({
+            Title = "Truys Hub",
+            Content = "Truys Hub V1.0 đang hoạt động!",
+            Duration = 4
+        })
+    end
+})
+
+local enabled = false
+
+Main:CreateToggle({
+    Name = "Bật thử nghiệm",
+    CurrentValue = false,
+    Flag = "TestToggle",
+    Callback = function(Value)
+        enabled = Value
+
+        Rayfield:Notify({
+            Title = "Truys Hub",
+            Content = Value and "Đã bật!" or "Đã tắt!",
+            Duration = 3
+        })
+    end
+})
+
+Main:CreateSection("Khác")
+
+Main:CreateButton({
+    Name = "Đóng giao diện",
+    Callback = function()
+        Rayfield:Destroy()
+    end
+})
+
+print("TRUYS HUB V1.0 LOADED")
