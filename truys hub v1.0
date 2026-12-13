@@ -1,0 +1,99 @@
+
+--========================================
+--           TRUYS HUB V1.0
+--           ADMIN RESEARCH
+--========================================
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local success, Rayfield = pcall(function()
+    return loadstring(game:HttpGet(
+        "https://sirius.menu/rayfield"
+    ))()
+end)
+
+if not success or not Rayfield then
+    warn("Không thể tải Rayfield")
+    return
+end
+
+local Window = Rayfield:CreateWindow({
+    Name = "TRUYS HUB V1.0",
+    Icon = 121616199388250,
+    LoadingTitle = "TRUYS HUB",
+    LoadingSubtitle = "Admin Research | sucothi11",
+    Theme = "Default",
+    DisableBuildWarnings = true,
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "TruysHub",
+        FileName = "V1"
+    },
+    Discord = {
+        Enabled = false,
+        Invite = "",
+        RememberJoins = false
+    },
+    KeySystem = false
+})
+
+-- TRANG CHỦ
+local Home = Window:CreateTab("Trang chủ")
+
+Home:CreateParagraph({
+    Title = "TRUYS HUB V1.0",
+    Content = "Xin chào: " .. player.Name ..
+    "\nPhiên bản: 1.0" ..
+    "\nYouTube: sucothi11" ..
+    "\nChế độ: Admin Research"
+})
+
+-- GIÁM SÁT
+local Monitor = Window:CreateTab("Giám sát")
+
+local modules = {
+    "Auto Farm Monitor",
+    "Fruit Notifier",
+    "Boss Monitor",
+    "Teleport Detector",
+    "ESP Audit",
+    "Server Hop Monitor",
+    "Chest Monitor",
+    "Raid Monitor",
+    "Race Monitor",
+    "PvP Audit"
+}
+
+for _, name in ipairs(modules) do
+    Monitor:CreateButton({
+        Name = name,
+        Callback = function()
+            Rayfield:Notify({
+                Title = "TRUYS HUB",
+                Content = name .. ": Module giao diện",
+                Duration = 3
+            })
+        end
+    })
+end
+
+-- NHẬT KÝ
+local Logs = Window:CreateTab("Nhật ký")
+
+Logs:CreateParagraph({
+    Title = "Hệ thống",
+    Content = "Chưa có dữ liệu giám sát."
+})
+
+-- CÀI ĐẶT
+local Settings = Window:CreateTab("Cài đặt")
+
+Settings:CreateButton({
+    Name = "Đóng giao diện",
+    Callback = function()
+        Rayfield:Destroy()
+    end
+})
+
+print("TRUYS HUB V1.0 LOADED")
