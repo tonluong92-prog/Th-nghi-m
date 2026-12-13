@@ -1,0 +1,284 @@
+local Fluent = loadstring(game:HttpGet("https://github.com"))()
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualUser = game:GetService("VirtualUser")
+local RunService = game:GetService("RunService")
+
+local Player = Players.LocalPlayer
+local CommF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+
+local ScreenGui = Instance.new("ScreenGui")
+local ToggleButton = Instance.new("ImageButton")
+local UICorner = Instance.new("UICorner")
+
+ScreenGui.Name = "TruysHubToggle"
+ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+ToggleButton.Name = "LogoButton"
+ToggleButton.Parent = ScreenGui
+ToggleButton.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+ToggleButton.Position = UDim2.new(0.02, 0, 0.25, 0)
+ToggleButton.Size = UDim2.new(0, 50, 0, 50)
+ToggleButton.Image = "rbxassetid://121616199388250"
+ToggleButton.Draggable = true
+
+UICorner.CornerRadius = UDim.new(1, 0)
+UICorner.Parent = ToggleButton
+
+local Window = Fluent:CreateWindow({
+    Title = "Truys Hub",
+    SubTitle = "YouTube: @sucothi11",
+    TabWidth = 150,
+    Size = UDim2.fromOffset(520, 380),
+    Acrylic = true,
+    Theme = "Dark",
+    MinimizeKey = Enum.KeyCode.LeftControl
+})
+
+ToggleButton.MouseButton1Click:Connect(function()
+    Window:Minimize()
+end)
+
+local Tabs = {
+    Info = Window:AddTab({ Title = "Thông Tin", Icon = "info" }),
+    Main = Window:AddTab({ Title = "Auto Farm", Icon = "swords" }),
+    Stats = Window:AddTab({ Title = "Chỉ Số", Icon = "bar-chart-2" }),
+    Teleport = Window:AddTab({ Title = "Dịch Chuyển", Icon = "map-pin" }),
+    Settings = Window:AddTab({ Title = "Cài Đặt", Icon = "settings" })
+}
+
+getgenv().Config = {
+    AutoFarm = false,
+    SelectWeapon = "Melee",
+    BringMob = true,
+    AutoHaki = true,
+    TweenSpeed = 300,
+    AutoStatsMelee = false,
+    AutoStatsDefense = false,
+    AutoStatsSword = false,
+    AutoStatsFruit = false,
+    AntiAFK = true
+}
+
+Tabs.Info:AddParagraph({
+    Title = "Truys Hub - Blox Fruits",
+    Content = "Phát triển bởi kênh YouTube @sucothi11."
+})
+
+Tabs.Info:AddButton({
+    Title = "Copy Link YouTube (@sucothi11)",
+    Description = "https://youtube.com",
+    Callback = function()
+        if setclipboard then
+            setclipboard("https://youtube.com")
+            Fluent:Notify({
+                Title = "Truys Hub",
+                Content = "Đã sao chép link YouTube!",
+                Duration = 3
+            })
+        end
+    end
+})
+
+local CurrentTween
+function TweenTo(TargetCFrame)
+    local Character = Player.Character
+    if Character and Character:FindFirstChild("HumanoidRootPart") then
+        if CurrentTween then
+            CurrentTween:Cancel()
+        end
+        local Distance = (TargetCFrame.Position - Character.HumanoidRootPart.Position).Magnitude
+        local Time = Distance / getgenv().Config.TweenSpeed
+        local Info = TweenInfo.new(Time, Enum.EasingStyle.Linear)
+        CurrentTween = TweenService:Create(Character.HumanoidRootPart, Info, {CFrame = TargetCFrame})
+        CurrentTween:Play()
+        return CurrentTween
+    end
+end
+
+function EquipSelectedWeapon()
+    local Character = Player.Character
+    if not Character then return end
+    for _, tool in pairs(Player.Backpack:GetChildren()) do
+        if tool:IsA("Tool") and tool.ToolTip == getgenv().Config.SelectWeapon then
+            Character.Humanoid:EquipTool(tool)
+            break
+        end
+    end
+end
+
+function EnableBuso()
+    local Character = Player.Character
+    if Character and not Character:FindFirstChild("HasBuso") then
+        pcall(function()
+            CommF:InvokeServer("Buso")
+        end)
+    end
+end
+
+function GetQuestData()
+    local Level = Player.Data.Level.Value
+    if Level >= 1 and Level <= 9 then
+        return {
+            MobName = "Bandit",
+            QuestName = "BanditQuest1",
+            QuestLevel = 1,
+            NPC = CFrame.new(1059, 16, 1546),
+            MobPos = CFrame.new(1145, 17, 1634)
+        }
+    elseif Level >= 10 and Level <= 14 then
+        return {
+            MobName = "Monkey",
+            QuestName = "JungleQuest",
+            QuestLevel = 1,
+            NPC = CFrame.new(-1598, 36, 153),
+            MobPos = CFrame.new(-1448, 50, 63)
+        }
+    elseif Level >= 15 and Level <= 29 then
+        return {
+            MobName = "Gorilla",
+            QuestName = "JungleQuest",
+            QuestLevel = 2,
+            NPC = CFrame.new(-1598, 36, 153),
+            MobPos = CFrame.new(-1142, 40, -515)
+        }
+    elseif Level >= 30 and Level <= 39 then
+        return {
+            MobName = "Pirate",
+            QuestName = "BuggyQuest1",
+            QuestLevel = 1,
+            NPC = CFrame.new(-1141, 4, 3831),
+            MobPos = CFrame.new(-1214, 14, 3916)
+        }
+    elseif Level >= 40 and Level <= 59 then
+        return {
+            MobName = "Brute",
+            QuestName = "BuggyQuest1",
+            QuestLevel = 2,
+            NPC = CFrame.new(-1141, 4, 3831),
+            MobPos = CFrame.new(-1146, 15, 4305)
+        }
+    elseif Level >= 60 and Level <= 74 then
+        return {
+            MobName = "Desert Bandit",
+            QuestName = "DesertQuest",
+            QuestLevel = 1,
+            NPC = CFrame.new(894, 6, 4392),
+            MobPos = CFrame.new(932, 7, 4484)
+        }
+    elseif Level >= 75 and Level <= 89 then
+        return {
+            MobName = "Desert Officer",
+            QuestName = "DesertQuest",
+            QuestLevel = 2,
+            NPC = CFrame.new(894, 6, 4392),
+            MobPos = CFrame.new(1572, 10, 4373)
+        }
+    elseif Level >= 90 and Level <= 99 then
+        return {
+            MobName = "Snow Bandit",
+            QuestName = "SnowQuest",
+            QuestLevel = 1,
+            NPC = CFrame.new(1389, 88, -1298),
+            MobPos = CFrame.new(1354, 105, -1389)
+        }
+    elseif Level >= 100 and Level <= 119 then
+        return {
+            MobName = "Snowman",
+            QuestName = "SnowQuest",
+            QuestLevel = 2,
+            NPC = CFrame.new(1389, 88, -1298),
+            MobPos = CFrame.new(1189, 105, -1410)
+        }
+    else
+        return {
+            MobName = "Chief Petty Officer",
+            QuestName = "MarineQuest2",
+            QuestLevel = 1,
+            NPC = CFrame.new(-5039, 28, 4324),
+            MobPos = CFrame.new(-4855, 23, 4308)
+        }
+    end
+end
+
+local WeaponDropdown = Tabs.Main:AddDropdown("WeaponSelect", {
+    Title = "Chọn Vũ Khí",
+    Values = {"Melee", "Sword", "Blox Fruit"},
+    Multi = false,
+    Default = 1,
+})
+WeaponDropdown:OnChanged(function(Value)
+    getgenv().Config.SelectWeapon = Value
+end)
+
+local FarmToggle = Tabs.Main:AddToggle("AutoFarmToggle", {Title = "Auto Farm Level", Default = false })
+FarmToggle:OnChanged(function(Value)
+    getgenv().Config.AutoFarm = Value
+    if not Value and CurrentTween then
+        CurrentTween:Cancel()
+    end
+    task.spawn(function()
+        while getgenv().Config.AutoFarm do
+            task.wait(0.1)
+            pcall(function()
+                local QuestInfo = GetQuestData()
+                local QuestUI = Player.PlayerGui.Main.Quest
+                
+                if not QuestUI.Visible then
+                    if (Player.Character.HumanoidRootPart.Position - QuestInfo.NPC.Position).Magnitude > 15 then
+                        TweenTo(QuestInfo.NPC)
+                    else
+                        CommF:InvokeServer("StartQuest", QuestInfo.QuestName, QuestInfo.QuestLevel)
+                    end
+                else
+                    local TargetMob = nil
+                    for _, mob in pairs(workspace.Enemies:GetChildren()) do
+                        if mob.Name == QuestInfo.MobName and mob:FindFirstChild("Humanoid") and mob.Humanoid.Health > 0 and mob:FindFirstChild("HumanoidRootPart") then
+                            TargetMob = mob
+                            break
+                        end
+                    end
+
+                    if TargetMob then
+                        if getgenv().Config.AutoHaki then
+                            EnableBuso()
+                        end
+                        EquipSelectedWeapon()
+
+                        if getgenv().Config.BringMob then
+                            for _, otherMob in pairs(workspace.Enemies:GetChildren()) do
+                                if otherMob.Name == QuestInfo.MobName and otherMob:FindFirstChild("Humanoid") and otherMob.Humanoid.Health > 0 and otherMob:FindFirstChild("HumanoidRootPart") then
+                                    if (otherMob.HumanoidRootPart.Position - TargetMob.HumanoidRootPart.Position).Magnitude <= 250 then
+                                        otherMob.HumanoidRootPart.CFrame = TargetMob.HumanoidRootPart.CFrame
+                                        otherMob.HumanoidRootPart.CanCollide = false
+                                    end
+                                end
+                            end
+                        end
+
+                        TweenTo(TargetMob.HumanoidRootPart.CFrame * CFrame.new(0, 18, 0))
+                        VirtualUser:CaptureController()
+                        VirtualUser:Button1Down(Vector2.new(1280, 672))
+                    else
+                        TweenTo(QuestInfo.MobPos)
+                    end
+                end
+            end)
+        end
+    end)
+end)
+
+local BringToggle = Tabs.Main:AddToggle("BringMobToggle", {Title = "Gom Quái (Bring Mob)", Default = true })
+BringToggle:OnChanged(function(Value)
+    getgenv().Config.BringMob = Value
+end)
+
+local HakiToggle = Tabs.Main:AddToggle("AutoHakiToggle", {Title = "Tự Động Bật Haki", Default = true })
+HakiToggle:OnChanged(function(Value)
+    getgenv().Config.AutoHaki = Value
+end)
+
+local function CreateStatToggle(Title, StatName, ConfigKey)
