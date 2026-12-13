@@ -1,0 +1,375 @@
+
+--==================================================
+--              TRUYS HUB V1
+--          DARK GLASS INTERFACE
+--==================================================
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local ICON = "rbxassetid://85967163145401"
+local CHANNEL = "@sucothi11"
+
+local Theme = {
+    Main = Color3.fromRGB(24, 27, 34),
+    Side = Color3.fromRGB(29, 32, 40),
+    Card = Color3.fromRGB(39, 43, 52),
+    Hover = Color3.fromRGB(49, 54, 65),
+    Accent = Color3.fromRGB(255, 72, 108),
+    White = Color3.fromRGB(240, 242, 248),
+    Gray = Color3.fromRGB(155, 160, 174),
+    Green = Color3.fromRGB(70, 210, 130)
+}
+
+local old = PlayerGui:FindFirstChild("TruysHub")
+if old then old:Destroy() end
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "TruysHub"
+Gui.ResetOnSpawn = false
+Gui.Parent = PlayerGui
+
+local function Corner(obj, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = obj
+end
+
+local function Stroke(obj, color)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Transparency = 0.35
+    s.Thickness = 1
+    s.Parent = obj
+end
+
+-- ICON MỞ MENU
+
+local Open = Instance.new("ImageButton")
+Open.Size = UDim2.fromOffset(50, 50)
+Open.Position = UDim2.new(0, 15, 0.3, 0)
+Open.BackgroundColor3 = Theme.Main
+Open.Image = ICON
+Open.ScaleType = Enum.ScaleType.Fit
+Open.Parent = Gui
+Corner(Open, 12)
+Stroke(Open, Theme.Accent)
+
+-- KHUNG CHÍNH
+
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.Position = UDim2.fromScale(0.5, 0.5)
+Main.Size = UDim2.fromScale(0.78, 0.70)
+Main.BackgroundColor3 = Theme.Main
+Main.BorderSizePixel = 0
+Main.Parent = Gui
+Corner(Main, 12)
+Stroke(Main, Theme.Accent)
+
+local Constraint = Instance.new("UISizeConstraint")
+Constraint.MinSize = Vector2.new(290, 300)
+Constraint.MaxSize = Vector2.new(720, 620)
+Constraint.Parent = Main
+
+-- THANH TIÊU ĐỀ
+
+local Top = Instance.new("Frame")
+Top.Size = UDim2.new(1, 0, 0, 48)
+Top.BackgroundColor3 = Theme.Side
+Top.BorderSizePixel = 0
+Top.Parent = Main
+Corner(Top, 12)
+
+local Logo = Instance.new("ImageLabel")
+Logo.Size = UDim2.fromOffset(27, 27)
+Logo.Position = UDim2.new(0, 12, 0.5, -13)
+Logo.BackgroundTransparency = 1
+Logo.Image = ICON
+Logo.Parent = Top
+
+local Title = Instance.new("TextLabel")
+Title.Position = UDim2.new(0, 47, 0, 0)
+Title.Size = UDim2.new(0.65, 0, 1, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "TRUYS HUB V1"
+Title.TextColor3 = Theme.White
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 15
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Top
+
+local function TopButton(text, x)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(30, 30)
+    b.Position = UDim2.new(1, x, 0.5, -15)
+    b.BackgroundColor3 = Theme.Card
+    b.Text = text
+    b.TextColor3 = Theme.White
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 16
+    b.Parent = Top
+    Corner(b, 6)
+    return b
+end
+
+local Min = TopButton("−", -72)
+local Close = TopButton("×", -36)
+
+-- SIDEBAR
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Position = UDim2.new(0, 0, 0, 48)
+Sidebar.Size = UDim2.new(0, 112, 1, -48)
+Sidebar.BackgroundColor3 = Theme.Side
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = Main
+
+local SideLayout = Instance.new("UIListLayout")
+SideLayout.Padding = UDim.new(0, 7)
+SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+SideLayout.Parent = Sidebar
+
+local SidePadding = Instance.new("UIPadding")
+SidePadding.PaddingTop = UDim.new(0, 13)
+SidePadding.PaddingLeft = UDim.new(0, 5)
+SidePadding.PaddingRight = UDim.new(0, 5)
+SidePadding.Parent = Sidebar
+
+-- KHU VỰC NỘI DUNG
+
+local Content = Instance.new("Frame")
+Content.Position = UDim2.new(0, 120, 0, 56)
+Content.Size = UDim2.new(1, -128, 1, -64)
+Content.BackgroundTransparency = 1
+Content.Parent = Main
+
+local Pages = {}
+local TabButtons = {}
+
+local CurrentTab = nil
+
+local function CreatePage(name, icon)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 37)
+    btn.BackgroundColor3 = Theme.Card
+    btn.Text = icon .. "  " .. name
+    btn.TextColor3 = Theme.Gray
+    btn.TextSize = 11
+    btn.Font = Enum.Font.GothamSemibold
+    btn.TextTruncate = Enum.TextTruncate.AtEnd
+    btn.Parent = Sidebar
+    Corner(btn, 7)
+
+    local page = Instance.new("ScrollingFrame")
+    page.Size = UDim2.fromScale(1, 1)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 2
+    page.ScrollBarImageColor3 = Theme.Accent
+    page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    page.CanvasSize = UDim2.new()
+    page.Visible = false
+    page.Parent = Content
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 9)
+    layout.Parent = page
+
+    local padding = Instance.new("UIPadding")
+    padding.PaddingRight = UDim.new(0, 5)
+    padding.PaddingBottom = UDim.new(0, 8)
+    padding.Parent = page
+
+    Pages[name] = page
+    TabButtons[name] = btn
+
+    btn.MouseButton1Click:Connect(function()
+        for n, p in pairs(Pages) do
+            p.Visible = false
+            TabButtons[n].BackgroundColor3 = Theme.Card
+            TabButtons[n].TextColor3 = Theme.Gray
+        end
+
+        page.Visible = true
+        btn.BackgroundColor3 = Theme.Accent
+        btn.TextColor3 = Theme.White
+        CurrentTab = name
+    end)
+
+    if not CurrentTab then
+        CurrentTab = name
+        page.Visible = true
+        btn.BackgroundColor3 = Theme.Accent
+        btn.TextColor3 = Theme.White
+    end
+
+    return page
+end
+
+-- TIÊU ĐỀ NHÓM
+
+local function AddHeading(page, text)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 0, 30)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Theme.White
+    label.TextSize = 16
+    label.Font = Enum.Font.GothamBold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = page
+end
+
+-- THẺ CÔNG TẮC GIAO DIỆN
+
+local States = {}
+
+local function AddToggle(page, name, default)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, 0, 0, 56)
+    card.BackgroundColor3 = Theme.Card
+    card.BorderSizePixel = 0
+    card.Parent = page
+    Corner(card, 8)
+    Stroke(card, Theme.Hover)
+
+    local label = Instance.new("TextLabel")
+    label.Position = UDim2.new(0, 12, 0, 0)
+    label.Size = UDim2.new(1, -75, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Theme.White
+    label.Font = Enum.Font.GothamSemibold
+    label.TextSize = 12
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextTruncate = Enum.TextTruncate.AtEnd
+    label.Parent = card
+
+    local toggle = Instance.new("TextButton")
+    toggle.Size = UDim2.fromOffset(43, 22)
+    toggle.Position = UDim2.new(1, -55, 0.5, -11)
+    toggle.BackgroundColor3 = default and Theme.Accent or Theme.Hover
+    toggle.Text = ""
+    toggle.Parent = card
+    Corner(toggle, 20)
+
+    local knob = Instance.new("Frame")
+    knob.Size = UDim2.fromOffset(16, 16)
+    knob.Position = default and UDim2.new(1, -19, 0.5, -8)
+        or UDim2.new(0, 3, 0.5, -8)
+    knob.BackgroundColor3 = Theme.White
+    knob.Parent = toggle
+    Corner(knob, 20)
+
+    States[name] = default or false
+
+    toggle.MouseButton1Click:Connect(function()
+        States[name] = not States[name]
+
+        local enabled = States[name]
+
+        TweenService:Create(toggle, TweenInfo.new(0.15), {
+            BackgroundColor3 = enabled and Theme.Accent or Theme.Hover
+        }):Play()
+
+        TweenService:Create(knob, TweenInfo.new(0.15), {
+            Position = enabled and UDim2.new(1, -19, 0.5, -8)
+                or UDim2.new(0, 3, 0.5, -8)
+        }):Play()
+    end)
+end
+
+-- TẠO CÁC TAB
+
+local Home = CreatePage("Trang chủ", "⌂")
+AddHeading(Home, "TRUYS HUB V1")
+AddToggle(Home, "Hiệu ứng giao diện", true)
+AddToggle(Home, "Hiển thị trạng thái", true)
+
+local Farm = CreatePage("Cài đặt", "⚙")
+AddHeading(Farm, "CÀI ĐẶT")
+AddToggle(Farm, "Hiệu ứng chuyển động", true)
+AddToggle(Farm, "Giao diện tối", true)
+AddToggle(Farm, "Âm thanh giao diện", false)
+
+local PlayerPage = CreatePage("Người chơi", "♙")
+AddHeading(PlayerPage, "THÔNG TIN")
+AddToggle(PlayerPage, "Hiển thị thông tin", true)
+
+local Visual = CreatePage("Hiển thị", "◈")
+AddHeading(Visual, "GIAO DIỆN")
+AddToggle(Visual, "Viền cửa sổ", true)
+AddToggle(Visual, "Hiệu ứng màu", true)
+
+local Info = CreatePage("Thông tin", "ⓘ")
+AddHeading(Info, "THÔNG TIN HUB")
+AddToggle(Info, "Thông tin phiên bản", true)
+
+-- ĐÓNG / MỞ
+
+local isOpen = true
+
+local function SetVisible(value)
+    isOpen = value
+    Main.Visible = value
+    Open.Visible = not value
+end
+
+Open.MouseButton1Click:Connect(function()
+    SetVisible(true)
+end)
+
+Min.MouseButton1Click:Connect(function()
+    SetVisible(false)
+end)
+
+Close.MouseButton1Click:Connect(function()
+    SetVisible(false)
+end)
+
+-- KÉO THẢ CỬA SỔ
+
+local dragging = false
+local dragStart
+local startPosition
+
+Top.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPosition = Main.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+
+        Main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+print("TRUYS HUB V1 - Giao diện đã khởi tạo!")
