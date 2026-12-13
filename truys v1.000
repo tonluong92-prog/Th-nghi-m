@@ -1,0 +1,644 @@
+-- TRUYS HUB - TỐI ƯU MÀN HÌNH ĐIỆN THOẠI DỌC
+-- Icon: rbxassetid://85967163145401 | Kênh: @sucothi11
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local TeleportService = game:GetService("TeleportService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local function GetSafeGuiParent()
+	local ok, coreGui = pcall(function()
+		return game:GetService("CoreGui")
+	end)
+	if ok and coreGui then
+		local testOk = pcall(function()
+			local f = Instance.new("Folder")
+			f.Name = "TruysGuiCheck"
+			f.Parent = coreGui
+			f:Destroy()
+		end)
+		if testOk then
+			return coreGui
+		end
+	end
+	return PlayerGui
+end
+
+local GuiParent = GetSafeGuiParent()
+if GuiParent:FindFirstChild("TruysHub_Portrait") then
+	GuiParent.TruysHub_Portrait:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TruysHub_Portrait"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = GuiParent
+
+local Theme = {
+	BgMain = Color3.fromRGB(15, 16, 22),
+	BgSidebar = Color3.fromRGB(20, 22, 29),
+	BgCard = Color3.fromRGB(26, 29, 38),
+	BgHover = Color3.fromRGB(35, 39, 50),
+	Accent = Color3.fromRGB(255, 72, 108),
+	TextMain = Color3.fromRGB(242, 244, 250),
+	TextSub = Color3.fromRGB(152, 160, 180),
+	Border = Color3.fromRGB(42, 46, 60),
+	Success = Color3.fromRGB(64, 214, 132),
+	Warn = Color3.fromRGB(255, 185, 65)
+}
+
+local ICON_ID = "rbxassetid://85967163145401"
+local YT_HANDLE = "@sucothi11"
+local YT_URL = "https://www.youtube.com/@sucothi11"
+
+local State = {
+	AutoFarm = false,
+	BringMob = false,
+	AutoSkill = false,
+	FastAttack = false,
+	NoClip = false,
+	AntiAFK = true,
+	LockIcon = false,
+	AutoEquip = true,
+	WeaponFilter = "Tất cả",
+	TargetFilter = "Tất cả mục tiêu",
+	SelectedZone = "Khu Vực 1",
+	FarmHeight = 6,
+	BringRadius = 45,
+	MoveSpeed = 120,
+	WalkSpeed = 16,
+	JumpPower = 50,
+	ActiveMoveTween = nil
+}
+
+local function MakeFrameDraggable(handle, frame)
+	local dragging = false
+	local dragStart, startPos
+
+	handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+		end
+	end)
+
+	handle.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			frame.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+-- ==========================================
+-- 1. BIỂU TƯỢNG ĐÓNG / MỞ (KÉO THẢ + CLICK)
+-- ==========================================
+local ToggleBtn = Instance.new("ImageButton")
+ToggleBtn.Name = "TruysToggleBtn"
+ToggleBtn.Size = UDim2.new(0, 50, 0, 50)
+ToggleBtn.Position = UDim2.new(0, 12, 0.14, 0)
+ToggleBtn.BackgroundColor3 = Theme.BgMain
+ToggleBtn.BorderSizePixel = 0
+ToggleBtn.Image = ICON_ID
+ToggleBtn.ImageColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.ScaleType = Enum.ScaleType.Fit
+ToggleBtn.Active = true
+ToggleBtn.Parent = ScreenGui
+
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 12)
+local ToggleStroke = Instance.new("UIStroke", ToggleBtn)
+ToggleStroke.Color = Theme.Accent
+ToggleStroke.Thickness = 1.6
+
+local ToggleLabel = Instance.new("TextLabel")
+ToggleLabel.Size = UDim2.new(1, 20, 0, 13)
+ToggleLabel.Position = UDim2.new(0, -10, 1, 2)
+ToggleLabel.BackgroundTransparency = 1
+ToggleLabel.Text = YT_HANDLE
+ToggleLabel.TextColor3 = Theme.TextMain
+ToggleLabel.Font = Enum.Font.GothamBold
+ToggleLabel.TextSize = 9
+ToggleLabel.Parent = ToggleBtn
+
+-- ==========================================
+-- 2. CỬA SỔ CHÍNH TRUYS HUB (RESPONSIVE DỌC)
+-- ==========================================
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+MainFrame.Size = UDim2.new(0, 340, 0, 440)
+MainFrame.Position = UDim2.new(0.5, 0, 0.54, 0)
+MainFrame.BackgroundColor3 = Theme.BgMain
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Theme.Border
+MainStroke.Thickness = 1.2
+
+local Topbar = Instance.new("Frame")
+Topbar.Size = UDim2.new(1, 0, 0, 40)
+Topbar.BackgroundColor3 = Theme.BgSidebar
+Topbar.BorderSizePixel = 0
+Topbar.Parent = MainFrame
+Instance.new("UICorner", Topbar).CornerRadius = UDim.new(0, 10)
+MakeFrameDraggable(Topbar, MainFrame)
+
+local TopLogo = Instance.new("ImageLabel")
+TopLogo.Size = UDim2.new(0, 22, 0, 22)
+TopLogo.Position = UDim2.new(0, 10, 0.5, -11)
+TopLogo.BackgroundTransparency = 1
+TopLogo.Image = ICON_ID
+TopLogo.ScaleType = Enum.ScaleType.Fit
+TopLogo.Parent = Topbar
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(1, -82, 1, 0)
+TitleText.Position = UDim2.new(0, 38, 0, 0)
+TitleText.BackgroundTransparency = 1
+TitleText.RichText = true
+TitleText.Text = 'TRUYS <font color="rgb(255,72,108)">HUB</font> <font size="11" color="rgb(152,160,180)">| ' .. YT_HANDLE .. '</font>'
+TitleText.TextColor3 = Theme.TextMain
+TitleText.Font = Enum.Font.GothamBold
+TitleText.TextSize = 14
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.TextTruncate = Enum.TextTruncate.AtEnd
+TitleText.Parent = Topbar
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 28, 0, 28)
+MinBtn.Position = UDim2.new(1, -34, 0.5, -14)
+MinBtn.BackgroundColor3 = Theme.BgCard
+MinBtn.Text = "−"
+MinBtn.TextColor3 = Theme.TextMain
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 15
+MinBtn.Parent = Topbar
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 6)
+
+-- ==========================================
+-- 3. SIDEBAR & CONTENT (GỌN CHO MÀN DỌC)
+-- ==========================================
+local Sidebar = Instance.new("ScrollingFrame")
+Sidebar.Name = "Sidebar"
+Sidebar.Size = UDim2.new(0, 114, 1, -40)
+Sidebar.Position = UDim2.new(0, 0, 0, 40)
+Sidebar.BackgroundColor3 = Theme.BgSidebar
+Sidebar.BorderSizePixel = 0
+Sidebar.ScrollBarThickness = 2
+Sidebar.ScrollBarImageColor3 = Theme.Accent
+Sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
+Sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Sidebar.Parent = MainFrame
+
+local SideLayout = Instance.new("UIListLayout", Sidebar)
+SideLayout.Padding = UDim.new(0, 5)
+SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+local SidePad = Instance.new("UIPadding", Sidebar)
+SidePad.PaddingTop = UDim.new(0, 8)
+SidePad.PaddingBottom = UDim.new(0, 8)
+SidePad.PaddingLeft = UDim.new(0, 5)
+SidePad.PaddingRight = UDim.new(0, 5)
+
+local Content = Instance.new("Frame")
+Content.Name = "Content"
+Content.Size = UDim2.new(1, -124, 1, -48)
+Content.Position = UDim2.new(0, 119, 0, 44)
+Content.BackgroundTransparency = 1
+Content.Parent = MainFrame
+
+local function ApplyResponsiveLayout()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(390, 844)
+	local isPortrait = vp.Y >= vp.X
+
+	local targetW, targetH, sideW, posY
+	if isPortrait then
+		targetW = math.clamp(math.floor(vp.X * 0.92), 290, 430)
+		targetH = math.clamp(math.floor(vp.Y * 0.56), 310, 500)
+		sideW = math.clamp(math.floor(targetW * 0.32), 98, 126)
+		posY = 0.55
+	else
+		targetW = math.clamp(math.floor(vp.X * 0.72), 460, 620)
+		targetH = math.clamp(math.floor(vp.Y * 0.72), 280, 410)
+		sideW = 148
+		posY = 0.5
+	end
+
+	MainFrame:SetAttribute("TargetW", targetW)
+	MainFrame:SetAttribute("TargetH", targetH)
+	if MainFrame.Visible then
+		MainFrame.Size = UDim2.fromOffset(targetW, targetH)
+	end
+	MainFrame.Position = UDim2.new(0.5, 0, posY, 0)
+
+	Sidebar.Size = UDim2.new(0, sideW, 1, -40)
+	Content.Size = UDim2.new(1, -(sideW + 10), 1, -48)
+	Content.Position = UDim2.new(0, sideW + 6, 0, 44)
+end
+
+ApplyResponsiveLayout()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ApplyResponsiveLayout)
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	ApplyResponsiveLayout()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ApplyResponsiveLayout)
+	end
+end)
+
+local Tabs = {}
+local isFirst = true
+
+local function CreateTab(name)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 32)
+	btn.BackgroundColor3 = isFirst and Theme.Accent or Theme.BgCard
+	btn.Text = name
+	btn.TextColor3 = isFirst and Color3.fromRGB(255, 255, 255) or Theme.TextSub
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.TextTruncate = Enum.TextTruncate.AtEnd
+	btn.AutoButtonColor = false
+	btn.Parent = Sidebar
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+	local page = Instance.new("ScrollingFrame")
+	page.Size = UDim2.new(1, 0, 1, 0)
+	page.BackgroundTransparency = 1
+	page.ScrollBarThickness = 2
+	page.ScrollBarImageColor3 = Theme.Accent
+	page.Visible = isFirst
+	page.CanvasSize = UDim2.new(0, 0, 0, 0)
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.Parent = Content
+
+	local layout = Instance.new("UIListLayout", page)
+	layout.Padding = UDim.new(0, 7)
+
+	local pad = Instance.new("UIPadding", page)
+	pad.PaddingRight = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 6)
+
+	btn.MouseButton1Click:Connect(function()
+		for _, item in ipairs(Tabs) do
+			item.Page.Visible = false
+			TweenService:Create(item.Btn, TweenInfo.new(0.16), {
+				BackgroundColor3 = Theme.BgCard,
+				TextColor3 = Theme.TextSub
+			}):Play()
+		end
+		page.Visible = true
+		TweenService:Create(btn, TweenInfo.new(0.16), {
+			BackgroundColor3 = Theme.Accent,
+			TextColor3 = Color3.fromRGB(255, 255, 255)
+		}):Play()
+	end)
+
+	isFirst = false
+	table.insert(Tabs, {Btn = btn, Page = page})
+	return page
+end
+
+local function AddStatusBox(page, title, initial)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, 0, 0, 54)
+	card.BackgroundColor3 = Theme.BgCard
+	card.BorderSizePixel = 0
+	card.Parent = page
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 7)
+	local s = Instance.new("UIStroke", card)
+	s.Color = Theme.Border
+	s.Thickness = 1
+
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.new(1, -18, 0, 20)
+	t.Position = UDim2.new(0, 10, 0, 6)
+	t.BackgroundTransparency = 1
+	t.Text = title
+	t.TextColor3 = Theme.Accent
+	t.Font = Enum.Font.GothamBold
+	t.TextSize = 12
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.TextTruncate = Enum.TextTruncate.AtEnd
+	t.Parent = card
+
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, -18, 0, 18)
+	l.Position = UDim2.new(0, 10, 0, 28)
+	l.BackgroundTransparency = 1
+	l.Text = initial
+	l.TextColor3 = Theme.TextSub
+	l.Font = Enum.Font.GothamMedium
+	l.TextSize = 11
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextTruncate = Enum.TextTruncate.AtEnd
+	l.Parent = card
+
+	return l
+end
+
+local function AddToggle(page, label, defaultVal, cb)
+	local val = defaultVal or false
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, 0, 0, 38)
+	card.BackgroundColor3 = Theme.BgCard
+	card.BorderSizePixel = 0
+	card.Parent = page
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 7)
+	local s = Instance.new("UIStroke", card)
+	s.Color = Theme.Border
+	s.Thickness = 1
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -60, 1, 0)
+	lbl.Position = UDim2.new(0, 10, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = label
+	lbl.TextColor3 = Theme.TextMain
+	lbl.Font = Enum.Font.GothamMedium
+	lbl.TextSize = 12
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.Parent = card
+
+	local sw = Instance.new("TextButton")
+	sw.Size = UDim2.new(0, 40, 0, 20)
+	sw.Position = UDim2.new(1, -48, 0.5, -10)
+	sw.BackgroundColor3 = val and Theme.Accent or Theme.BgHover
+	sw.Text = ""
+	sw.AutoButtonColor = false
+	sw.Parent = card
+	Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.new(0, 14, 0, 14)
+	knob.Position = val and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
+	knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	knob.BorderSizePixel = 0
+	knob.Parent = sw
+	Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+	sw.MouseButton1Click:Connect(function()
+		val = not val
+		TweenService:Create(sw, TweenInfo.new(0.16), {
+			BackgroundColor3 = val and Theme.Accent or Theme.BgHover
+		}):Play()
+		TweenService:Create(knob, TweenInfo.new(0.16), {
+			Position = val and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
+		}):Play()
+		if cb then cb(val) end
+	end)
+end
+
+local function AddSlider(page, label, minV, maxV, defV, cb)
+	local cur = math.clamp(defV or minV, minV, maxV)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, 0, 0, 48)
+	card.BackgroundColor3 = Theme.BgCard
+	card.BorderSizePixel = 0
+	card.Parent = page
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 7)
+	local s = Instance.new("UIStroke", card)
+	s.Color = Theme.Border
+	s.Thickness = 1
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(0.72, -10, 0, 20)
+	title.Position = UDim2.new(0, 10, 0, 4)
+	title.BackgroundTransparency = 1
+	title.Text = label
+	title.TextColor3 = Theme.TextMain
+	title.Font = Enum.Font.GothamMedium
+	title.TextSize = 12
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.TextTruncate = Enum.TextTruncate.AtEnd
+	title.Parent = card
+
+	local valLbl = Instance.new("TextLabel")
+	valLbl.Size = UDim2.new(0.28, -10, 0, 20)
+	valLbl.Position = UDim2.new(0.72, 0, 0, 4)
+	valLbl.BackgroundTransparency = 1
+	valLbl.Text = tostring(cur)
+	valLbl.TextColor3 = Theme.Accent
+	valLbl.Font = Enum.Font.GothamBold
+	valLbl.TextSize = 12
+	valLbl.TextXAlignment = Enum.TextXAlignment.Right
+	valLbl.Parent = card
+
+	local track = Instance.new("Frame")
+	track.Size = UDim2.new(1, -20, 0, 6)
+	track.Position = UDim2.new(0, 10, 0, 31)
+	track.BackgroundColor3 = Theme.BgHover
+	track.BorderSizePixel = 0
+	track.Parent = card
+	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new((cur - minV) / (maxV - minV), 0, 1, 0)
+	fill.BackgroundColor3 = Theme.Accent
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+	local dragging = false
+	local function setFromX(x)
+		local ratio = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+		cur = math.floor(minV + (maxV - minV) * ratio)
+		valLbl.Text = tostring(cur)
+		fill.Size = UDim2.new((cur - minV) / (maxV - minV), 0, 1, 0)
+		if cb then cb(cur) end
+	end
+
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			setFromX(input.Position.X)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			setFromX(input.Position.X)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+end
+
+local function AddDropdown(page, label, options, cb)
+	local opened = false
+	local current = options[1] or "Mặc định"
+
+	local box = Instance.new("Frame")
+	box.Size = UDim2.new(1, 0, 0, 38)
+	box.BackgroundColor3 = Theme.BgCard
+	box.BorderSizePixel = 0
+	box.ClipsDescendants = true
+	box.Parent = page
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 7)
+	local s = Instance.new("UIStroke", box)
+	s.Color = Theme.Border
+	s.Thickness = 1
+
+	local header = Instance.new("TextButton")
+	header.Size = UDim2.new(1, 0, 0, 38)
+	header.BackgroundTransparency = 1
+	header.Text = ""
+	header.Parent = box
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.42, -10, 1, 0)
+	lbl.Position = UDim2.new(0, 10, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = label
+	lbl.TextColor3 = Theme.TextMain
+	lbl.Font = Enum.Font.GothamMedium
+	lbl.TextSize = 12
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.Parent = header
+
+	local sel = Instance.new("TextLabel")
+	sel.Size = UDim2.new(0.58, -10, 1, 0)
+	sel.Position = UDim2.new(0.42, 0, 0, 0)
+	sel.BackgroundTransparency = 1
+	sel.Text = current .. " ▾"
+	sel.TextColor3 = Theme.Accent
+	sel.Font = Enum.Font.GothamSemibold
+	sel.TextSize = 11
+	sel.TextXAlignment = Enum.TextXAlignment.Right
+	sel.TextTruncate = Enum.TextTruncate.AtEnd
+	sel.Parent = header
+
+	local list = Instance.new("Frame")
+	list.Size = UDim2.new(1, -12, 0, #options * 28)
+	list.Position = UDim2.new(0, 6, 0, 42)
+	list.BackgroundTransparency = 1
+	list.Parent = box
+	Instance.new("UIListLayout", list).Padding = UDim.new(0, 4)
+
+	for _, opt in ipairs(options) do
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(1, 0, 0, 24)
+		b.BackgroundColor3 = Theme.BgHover
+		b.Text = opt
+		b.TextColor3 = Theme.TextMain
+		b.Font = Enum.Font.Gotham
+		b.TextSize = 11
+		b.Parent = list
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+
+		b.MouseButton1Click:Connect(function()
+			current = opt
+			opened = false
+			sel.Text = current .. " ▾"
+			TweenService:Create(box, TweenInfo.new(0.16), {Size = UDim2.new(1, 0, 0, 38)}):Play()
+			if cb then cb(current) end
+		end)
+	end
+
+	header.MouseButton1Click:Connect(function()
+		opened = not opened
+		sel.Text = current .. (opened and " ▴" or " ▾")
+		TweenService:Create(box, TweenInfo.new(0.16), {
+			Size = UDim2.new(1, 0, 0, opened and (46 + #options * 28) or 38)
+		}):Play()
+	end)
+end
+
+local function AddButton(page, label, cb)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, 0, 0, 36)
+	btn.BackgroundColor3 = Theme.BgCard
+	btn.Text = label
+	btn.TextColor3 = Theme.TextMain
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.TextTruncate = Enum.TextTruncate.AtEnd
+	btn.AutoButtonColor = false
+	btn.Parent = page
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
+	local s = Instance.new("UIStroke", btn)
+	s.Color = Theme.Border
+	s.Thickness = 1
+
+	btn.MouseButton1Click:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.1), {BackgroundColor3 = Theme.Accent}):Play()
+		task.wait(0.12)
+		TweenService:Create(btn, TweenInfo.new(0.16), {BackgroundColor3 = Theme.BgCard}):Play()
+		if cb then cb() end
+	end)
+end
+
+-- ==========================================
+-- 4. ĐÓNG / MỞ MƯỢT + KÉO THẢ ICON
+-- ==========================================
+local isOpen = true
+local isAnimating = false
+
+local function SetHubVisible(openState)
+	if isAnimating then return end
+	isAnimating = true
+	isOpen = openState
+
+	local twSize = UDim2.fromOffset(
+		MainFrame:GetAttribute("TargetW") or 340,
+		MainFrame:GetAttribute("TargetH") or 440
+	)
+
+	if isOpen then
+		MainFrame.Visible = true
+		MainFrame.Size = UDim2.fromOffset(0, 0)
+		local tw = TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = twSize
+		})
+		tw:Play()
+		tw.Completed:Connect(function()
+			isAnimating = false
+		end)
+	else
+		local tw = TweenService:Create(MainFrame, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = UDim2.fromOffset(0, 0)
+		})
+		tw:Play()
+		tw.Completed:Connect(function()
+			if not isOpen then
+				MainFrame.Visible = false
+			end
+			isAnimating = false
+		end)
+	end
+end
+
+do
+	local dragging = false
+	local moved = false
+	local startInputPos, startBtnPos
+
+	ToggleBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputTy
