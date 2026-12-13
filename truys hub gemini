@@ -1,0 +1,626 @@
+-- TRUYS HUB - PHONG CÁCH MARU (VIỆT HÓA)
+-- Icon: rbxassetid://85967163145401 | Kênh: @sucothi11
+-- Đặt script này trong StarterGui dưới dạng LocalScript
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+if PlayerGui:FindFirstChild("TruysHub_MaruBF") then
+	PlayerGui.TruysHub_MaruBF:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TruysHub_MaruBF"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = PlayerGui
+
+-- Bảng màu tối gọn kiểu Maru
+local Theme = {
+	BgMain = Color3.fromRGB(15, 16, 21),
+	BgSidebar = Color3.fromRGB(20, 22, 28),
+	BgCard = Color3.fromRGB(26, 29, 37),
+	BgHover = Color3.fromRGB(34, 38, 48),
+	Accent = Color3.fromRGB(255, 72, 108),
+	TextMain = Color3.fromRGB(242, 244, 250),
+	TextSub = Color3.fromRGB(150, 158, 178),
+	Border = Color3.fromRGB(40, 44, 56),
+	Green = Color3.fromRGB(65, 210, 130)
+}
+
+local ICON_ID = "rbxassetid://85967163145401"
+local YT_HANDLE = "@sucothi11"
+local YT_URL = "https://www.youtube.com/@sucothi11"
+
+local HubState = {
+	AutoFarm = false,
+	AutoQuest = false,
+	FastAttack = false,
+	AutoHaki = false,
+	NoClip = false,
+	SelectedWeapon = "Kiếm (Sword)",
+	SelectedMob = "Tất cả quái gần nhất",
+	SelectedIsland = "Đảo Khởi Đầu",
+	FarmHeight = 6,
+	WalkSpeed = 16,
+	JumpPower = 50,
+	StatusText = "Đang chờ..."
+}
+
+-- ==========================================
+-- KÉO THẢ MƯỢT CHO CẢ PC VÀ MOBILE
+-- ==========================================
+local function MakeDraggable(dragHandle, targetFrame)
+	local dragging, dragInput, dragStart, startPos
+
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = targetFrame.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	dragHandle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			targetFrame.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+-- ==========================================
+-- 1. BIỂU TƯỢNG ĐÓNG / MỞ (TOGGLE ICON)
+-- ==========================================
+local ToggleIcon = Instance.new("ImageButton")
+ToggleIcon.Name = "TruysToggleIcon"
+ToggleIcon.Size = UDim2.new(0, 56, 0, 56)
+ToggleIcon.Position = UDim2.new(0, 18, 0.5, -28)
+ToggleIcon.BackgroundColor3 = Theme.BgMain
+ToggleIcon.BorderSizePixel = 0
+ToggleIcon.Image = ICON_ID
+ToggleIcon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+ToggleIcon.ScaleType = Enum.ScaleType.Fit
+ToggleIcon.Parent = ScreenGui
+
+Instance.new("UICorner", ToggleIcon).CornerRadius = UDim.new(0, 14)
+local ToggleStroke = Instance.new("UIStroke", ToggleIcon)
+ToggleStroke.Color = Theme.Accent
+ToggleStroke.Thickness = 1.8
+
+local ToggleBadge = Instance.new("TextLabel")
+ToggleBadge.Size = UDim2.new(1, 14, 0, 14)
+ToggleBadge.Position = UDim2.new(0, -7, 1, 2)
+ToggleBadge.BackgroundTransparency = 1
+ToggleBadge.Text = YT_HANDLE
+ToggleBadge.TextColor3 = Theme.TextMain
+ToggleBadge.Font = Enum.Font.GothamBold
+ToggleBadge.TextSize = 9
+ToggleBadge.Parent = ToggleIcon
+
+MakeDraggable(ToggleIcon, ToggleIcon)
+
+-- ==========================================
+-- 2. CỬA SỔ CHÍNH (MAIN WINDOW)
+-- ==========================================
+local MainSize = UDim2.new(0, 580, 0, 380)
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = MainSize
+MainFrame.Position = UDim2.new(0.5, -290, 0.5, -190)
+MainFrame.BackgroundColor3 = Theme.BgMain
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Theme.Border
+MainStroke.Thickness = 1.2
+
+local Topbar = Instance.new("Frame")
+Topbar.Size = UDim2.new(1, 0, 0, 44)
+Topbar.BackgroundColor3 = Theme.BgSidebar
+Topbar.BorderSizePixel = 0
+Topbar.Parent = MainFrame
+
+Instance.new("UICorner", Topbar).CornerRadius = UDim.new(0, 10)
+MakeDraggable(Topbar, MainFrame)
+
+local TopbarLogo = Instance.new("ImageLabel")
+TopbarLogo.Size = UDim2.new(0, 26, 0, 26)
+TopbarLogo.Position = UDim2.new(0, 12, 0.5, -13)
+TopbarLogo.BackgroundTransparency = 1
+TopbarLogo.Image = ICON_ID
+TopbarLogo.ScaleType = Enum.ScaleType.Fit
+TopbarLogo.Parent = Topbar
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -110, 1, 0)
+TitleLabel.Position = UDim2.new(0, 45, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.RichText = true
+TitleLabel.Text = 'TRUYS <font color="rgb(255,72,108)">HUB</font> <font size="12" color="rgb(150,158,178)">| ' .. YT_HANDLE .. '</font>'
+TitleLabel.TextColor3 = Theme.TextMain
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 15
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = Topbar
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 30, 0, 30)
+MinimizeBtn.Position = UDim2.new(1, -38, 0.5, -15)
+MinimizeBtn.BackgroundColor3 = Theme.BgCard
+MinimizeBtn.Text = "−"
+MinimizeBtn.TextColor3 = Theme.TextMain
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.TextSize = 16
+MinimizeBtn.Parent = Topbar
+Instance.new("UICorner", MinimizeBtn).CornerRadius = UDim.new(0, 6)
+
+-- ==========================================
+-- 3. SIDEBAR & CONTENT
+-- ==========================================
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.new(0, 152, 1, -44)
+Sidebar.Position = UDim2.new(0, 0, 0, 44)
+Sidebar.BackgroundColor3 = Theme.BgSidebar
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = MainFrame
+
+local SidebarLayout = Instance.new("UIListLayout", Sidebar)
+SidebarLayout.Padding = UDim.new(0, 6)
+SidebarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+local SidebarPad = Instance.new("UIPadding", Sidebar)
+SidebarPad.PaddingTop = UDim.new(0, 10)
+
+local ContentArea = Instance.new("Frame")
+ContentArea.Size = UDim2.new(1, -164, 1, -56)
+ContentArea.Position = UDim2.new(0, 158, 0, 50)
+ContentArea.BackgroundTransparency = 1
+ContentArea.Parent = MainFrame
+
+local Tabs = {}
+local FirstTab = true
+
+local function CreateTab(name)
+	local TabBtn = Instance.new("TextButton")
+	TabBtn.Size = UDim2.new(0, 132, 0, 34)
+	TabBtn.BackgroundColor3 = FirstTab and Theme.Accent or Theme.BgCard
+	TabBtn.Text = name
+	TabBtn.TextColor3 = FirstTab and Color3.fromRGB(255, 255, 255) or Theme.TextSub
+	TabBtn.Font = Enum.Font.GothamSemibold
+	TabBtn.TextSize = 13
+	TabBtn.AutoButtonColor = false
+	TabBtn.Parent = Sidebar
+	Instance.new("UICorner", TabBtn).CornerRadius = UDim.new(0, 7)
+
+	local Page = Instance.new("ScrollingFrame")
+	Page.Size = UDim2.new(1, 0, 1, 0)
+	Page.BackgroundTransparency = 1
+	Page.ScrollBarThickness = 3
+	Page.ScrollBarImageColor3 = Theme.Accent
+	Page.Visible = FirstTab
+	Page.CanvasSize = UDim2.new(0, 0, 0, 0)
+	Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	Page.Parent = ContentArea
+
+	local PageLayout = Instance.new("UIListLayout", Page)
+	PageLayout.Padding = UDim.new(0, 8)
+
+	local PagePad = Instance.new("UIPadding", Page)
+	PagePad.PaddingRight = UDim.new(0, 6)
+	PagePad.PaddingBottom = UDim.new(0, 6)
+
+	TabBtn.MouseButton1Click:Connect(function()
+		for _, t in ipairs(Tabs) do
+			t.Page.Visible = false
+			TweenService:Create(t.Btn, TweenInfo.new(0.18), {
+				BackgroundColor3 = Theme.BgCard,
+				TextColor3 = Theme.TextSub
+			}):Play()
+		end
+		Page.Visible = true
+		TweenService:Create(TabBtn, TweenInfo.new(0.18), {
+			BackgroundColor3 = Theme.Accent,
+			TextColor3 = Color3.fromRGB(255, 255, 255)
+		}):Play()
+	end)
+
+	FirstTab = false
+	table.insert(Tabs, {Btn = TabBtn, Page = Page})
+	return Page
+end
+
+local function AddStatusCard(page, titleText, initialStatus)
+	local Card = Instance.new("Frame")
+	Card.Size = UDim2.new(1, 0, 0, 56)
+	Card.BackgroundColor3 = Theme.BgCard
+	Card.BorderSizePixel = 0
+	Card.Parent = page
+	Instance.new("UICorner", Card).CornerRadius = UDim.new(0, 7)
+	local stroke = Instance.new("UIStroke", Card)
+	stroke.Color = Theme.Border
+	stroke.Thickness = 1
+
+	local Title = Instance.new("TextLabel")
+	Title.Size = UDim2.new(1, -24, 0, 22)
+	Title.Position = UDim2.new(0, 12, 0, 6)
+	Title.BackgroundTransparency = 1
+	Title.Text = titleText
+	Title.TextColor3 = Theme.Accent
+	Title.Font = Enum.Font.GothamBold
+	Title.TextSize = 13
+	Title.TextXAlignment = Enum.TextXAlignment.Left
+	Title.Parent = Card
+
+	local StatusLbl = Instance.new("TextLabel")
+	StatusLbl.Size = UDim2.new(1, -24, 0, 20)
+	StatusLbl.Position = UDim2.new(0, 12, 0, 28)
+	StatusLbl.BackgroundTransparency = 1
+	StatusLbl.Text = initialStatus
+	StatusLbl.TextColor3 = Theme.TextSub
+	StatusLbl.Font = Enum.Font.GothamMedium
+	StatusLbl.TextSize = 12
+	StatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	StatusLbl.Parent = Card
+
+	return StatusLbl
+end
+
+local function AddToggle(page, text, defaultState, callback)
+	local state = defaultState or false
+	local Card = Instance.new("Frame")
+	Card.Size = UDim2.new(1, 0, 0, 40)
+	Card.BackgroundColor3 = Theme.BgCard
+	Card.BorderSizePixel = 0
+	Card.Parent = page
+	Instance.new("UICorner", Card).CornerRadius = UDim.new(0, 7)
+	local stroke = Instance.new("UIStroke", Card)
+	stroke.Color = Theme.Border
+	stroke.Thickness = 1
+
+	local Label = Instance.new("TextLabel")
+	Label.Size = UDim2.new(1, -68, 1, 0)
+	Label.Position = UDim2.new(0, 12, 0, 0)
+	Label.BackgroundTransparency = 1
+	Label.Text = text
+	Label.TextColor3 = Theme.TextMain
+	Label.Font = Enum.Font.GothamMedium
+	Label.TextSize = 13
+	Label.TextXAlignment = Enum.TextXAlignment.Left
+	Label.Parent = Card
+
+	local Switch = Instance.new("TextButton")
+	Switch.Size = UDim2.new(0, 42, 0, 22)
+	Switch.Position = UDim2.new(1, -54, 0.5, -11)
+	Switch.BackgroundColor3 = state and Theme.Accent or Theme.BgHover
+	Switch.Text = ""
+	Switch.AutoButtonColor = false
+	Switch.Parent = Card
+	Instance.new("UICorner", Switch).CornerRadius = UDim.new(1, 0)
+
+	local Knob = Instance.new("Frame")
+	Knob.Size = UDim2.new(0, 16, 0, 16)
+	Knob.Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+	Knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	Knob.BorderSizePixel = 0
+	Knob.Parent = Switch
+	Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
+
+	Switch.MouseButton1Click:Connect(function()
+		state = not state
+		TweenService:Create(Switch, TweenInfo.new(0.18), {
+			BackgroundColor3 = state and Theme.Accent or Theme.BgHover
+		}):Play()
+		TweenService:Create(Knob, TweenInfo.new(0.18), {
+			Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+		}):Play()
+		if callback then callback(state) end
+	end)
+end
+
+local function AddSlider(page, text, minVal, maxVal, defaultVal, callback)
+	local val = math.clamp(defaultVal or minVal, minVal, maxVal)
+	local Card = Instance.new("Frame")
+	Card.Size = UDim2.new(1, 0, 0, 52)
+	Card.BackgroundColor3 = Theme.BgCard
+	Card.BorderSizePixel = 0
+	Card.Parent = page
+	Instance.new("UICorner", Card).CornerRadius = UDim.new(0, 7)
+	local stroke = Instance.new("UIStroke", Card)
+	stroke.Color = Theme.Border
+	stroke.Thickness = 1
+
+	local Title = Instance.new("TextLabel")
+	Title.Size = UDim2.new(0.7, 0, 0, 22)
+	Title.Position = UDim2.new(0, 12, 0, 4)
+	Title.BackgroundTransparency = 1
+	Title.Text = text
+	Title.TextColor3 = Theme.TextMain
+	Title.Font = Enum.Font.GothamMedium
+	Title.TextSize = 13
+	Title.TextXAlignment = Enum.TextXAlignment.Left
+	Title.Parent = Card
+
+	local ValLbl = Instance.new("TextLabel")
+	ValLbl.Size = UDim2.new(0.3, -12, 0, 22)
+	ValLbl.Position = UDim2.new(0.7, 0, 0, 4)
+	ValLbl.BackgroundTransparency = 1
+	ValLbl.Text = tostring(val)
+	ValLbl.TextColor3 = Theme.Accent
+	ValLbl.Font = Enum.Font.GothamBold
+	ValLbl.TextSize = 13
+	ValLbl.TextXAlignment = Enum.TextXAlignment.Right
+	ValLbl.Parent = Card
+
+	local Track = Instance.new("Frame")
+	Track.Size = UDim2.new(1, -24, 0, 6)
+	Track.Position = UDim2.new(0, 12, 0, 34)
+	Track.BackgroundColor3 = Theme.BgHover
+	Track.BorderSizePixel = 0
+	Track.Parent = Card
+	Instance.new("UICorner", Track).CornerRadius = UDim.new(1, 0)
+
+	local Fill = Instance.new("Frame")
+	Fill.Size = UDim2.new((val - minVal) / (maxVal - minVal), 0, 1, 0)
+	Fill.BackgroundColor3 = Theme.Accent
+	Fill.BorderSizePixel = 0
+	Fill.Parent = Track
+	Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
+
+	local sliding = false
+	local function UpdatePos(x)
+		local ratio = math.clamp((x - Track.AbsolutePosition.X) / Track.AbsoluteSize.X, 0, 1)
+		val = math.floor(minVal + (maxVal - minVal) * ratio)
+		ValLbl.Text = tostring(val)
+		Fill.Size = UDim2.new((val - minVal) / (maxVal - minVal), 0, 1, 0)
+		if callback then callback(val) end
+	end
+
+	Track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliding = true
+			UpdatePos(input.Position.X)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			UpdatePos(input.Position.X)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliding = false
+		end
+	end)
+end
+
+local function AddDropdown(page, text, options, callback)
+	local opened = false
+	local current = options[1] or "Mặc định"
+
+	local Box = Instance.new("Frame")
+	Box.Size = UDim2.new(1, 0, 0, 40)
+	Box.BackgroundColor3 = Theme.BgCard
+	Box.BorderSizePixel = 0
+	Box.ClipsDescendants = true
+	Box.Parent = page
+	Instance.new("UICorner", Box).CornerRadius = UDim.new(0, 7)
+	local stroke = Instance.new("UIStroke", Box)
+	stroke.Color = Theme.Border
+	stroke.Thickness = 1
+
+	local Header = Instance.new("TextButton")
+	Header.Size = UDim2.new(1, 0, 0, 40)
+	Header.BackgroundTransparency = 1
+	Header.Text = ""
+	Header.Parent = Box
+
+	local Lbl = Instance.new("TextLabel")
+	Lbl.Size = UDim2.new(0.48, -12, 1, 0)
+	Lbl.Position = UDim2.new(0, 12, 0, 0)
+	Lbl.BackgroundTransparency = 1
+	Lbl.Text = text
+	Lbl.TextColor3 = Theme.TextMain
+	Lbl.Font = Enum.Font.GothamMedium
+	Lbl.TextSize = 13
+	Lbl.TextXAlignment = Enum.TextXAlignment.Left
+	Lbl.Parent = Header
+
+	local SelLbl = Instance.new("TextLabel")
+	SelLbl.Size = UDim2.new(0.52, -12, 1, 0)
+	SelLbl.Position = UDim2.new(0.48, 0, 0, 0)
+	SelLbl.BackgroundTransparency = 1
+	SelLbl.Text = current .. " ▾"
+	SelLbl.TextColor3 = Theme.Accent
+	SelLbl.Font = Enum.Font.GothamSemibold
+	SelLbl.TextSize = 12
+	SelLbl.TextXAlignment = Enum.TextXAlignment.Right
+	SelLbl.Parent = Header
+
+	local List = Instance.new("Frame")
+	List.Size = UDim2.new(1, -16, 0, #options * 30)
+	List.Position = UDim2.new(0, 8, 0, 44)
+	List.BackgroundTransparency = 1
+	List.Parent = Box
+	Instance.new("UIListLayout", List).Padding = UDim.new(0, 4)
+
+	for _, opt in ipairs(options) do
+		local OptBtn = Instance.new("TextButton")
+		OptBtn.Size = UDim2.new(1, 0, 0, 26)
+		OptBtn.BackgroundColor3 = Theme.BgHover
+		OptBtn.Text = opt
+		OptBtn.TextColor3 = Theme.TextMain
+		OptBtn.Font = Enum.Font.Gotham
+		OptBtn.TextSize = 12
+		OptBtn.Parent = List
+		Instance.new("UICorner", OptBtn).CornerRadius = UDim.new(0, 5)
+
+		OptBtn.MouseButton1Click:Connect(function()
+			current = opt
+			opened = false
+			SelLbl.Text = current .. " ▾"
+			TweenService:Create(Box, TweenInfo.new(0.18), {Size = UDim2.new(1, 0, 0, 40)}):Play()
+			if callback then callback(current) end
+		end)
+	end
+
+	Header.MouseButton1Click:Connect(function()
+		opened = not opened
+		SelLbl.Text = current .. (opened and " ▴" or " ▾")
+		TweenService:Create(Box, TweenInfo.new(0.18), {
+			Size = UDim2.new(1, 0, 0, opened and (48 + #options * 30) or 40)
+		}):Play()
+	end)
+end
+
+local function AddButton(page, text, callback)
+	local Btn = Instance.new("TextButton")
+	Btn.Size = UDim2.new(1, 0, 0, 38)
+	Btn.BackgroundColor3 = Theme.BgCard
+	Btn.Text = text
+	Btn.TextColor3 = Theme.TextMain
+	Btn.Font = Enum.Font.GothamSemibold
+	Btn.TextSize = 13
+	Btn.AutoButtonColor = false
+	Btn.Parent = page
+	Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 7)
+	local stroke = Instance.new("UIStroke", Btn)
+	stroke.Color = Theme.Border
+	stroke.Thickness = 1
+
+	Btn.MouseButton1Click:Connect(function()
+		TweenService:Create(Btn, TweenInfo.new(0.1), {BackgroundColor3 = Theme.Accent}):Play()
+		task.wait(0.12)
+		TweenService:Create(Btn, TweenInfo.new(0.18), {BackgroundColor3 = Theme.BgCard}):Play()
+		if callback then callback() end
+	end)
+end
+
+-- ==========================================
+-- 4. ĐÓNG / MỞ BẰNG BIỂU TƯỢNG
+-- ==========================================
+local isVisible = true
+local animating = false
+
+local function ToggleHub()
+	if animating then return end
+	animating = true
+	isVisible = not isVisible
+
+	if isVisible then
+		MainFrame.Visible = true
+		MainFrame.Size = UDim2.new(0, 0, 0, 0)
+		local openTween = TweenService:Create(MainFrame, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = MainSize
+		})
+		openTween:Play()
+		openTween.Completed:Connect(function()
+			animating = false
+		end)
+	else
+		local shrink = TweenService:Create(MainFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = UDim2.new(0, 0, 0, 0)
+		})
+		shrink:Play()
+		shrink.Completed:Connect(function()
+			if not isVisible then
+				MainFrame.Visible = false
+			end
+			animating = false
+		end)
+	end
+end
+
+ToggleIcon.MouseButton1Click:Connect(ToggleHub)
+MinimizeBtn.MouseButton1Click:Connect(ToggleHub)
+
+-- ==========================================
+-- 5. TẠO GIAO DIỆN CÁC TAB (VIỆT HÓA)
+-- ==========================================
+local TabChinh = CreateTab("Trang Chủ")
+local TabFarm = CreateTab("Tự Động Farm")
+local TabDao = CreateTab("Dịch Chuyển")
+local TabNhanVat = CreateTab("Nhân Vật")
+local TabCaiDat = CreateTab("Cài Đặt")
+
+local StatusLabel = AddStatusCard(
+	TabChinh,
+	"TRUYS HUB • KÊNH YOUTUBE: " .. YT_HANDLE,
+	"Trạng thái: Sẵn sàng"
+)
+
+local function SetStatus(txt, isActive)
+	HubState.StatusText = txt
+	if StatusLabel then
+		StatusLabel.Text = "Trạng thái: " .. txt
+		StatusLabel.TextColor3 = isActive and Theme.Green or Theme.TextSub
+	end
+end
+
+AddButton(TabChinh, "Sao chép ID YouTube (" .. YT_HANDLE .. ")", function()
+	if setclipboard then
+		setclipboard(YT_HANDLE)
+	end
+	SetStatus("Đã sao chép " .. YT_HANDLE, true)
+end)
+
+AddButton(TabChinh, "Sao chép link kênh (" .. YT_URL .. ")", function()
+	if setclipboard then
+		setclipboard(YT_URL)
+	end
+	SetStatus("Đã sao chép link kênh " .. YT_HANDLE, true)
+end)
+
+-- Tab Tự Động Farm
+AddDropdown(TabFarm, "Loại vũ khí", {"Kiếm (Sword)", "Trái Ác Quỷ (Fruit)", "Võ Thuật (Melee)", "Tất cả (All)"}, function(loai)
+	HubState.SelectedWeapon = loai
+end)
+
+AddDropdown(TabFarm, "Mục tiêu quái", {"Tất cả quái gần nhất", "Bandit", "Pirate", "Boss"}, function(mob)
+	HubState.SelectedMob = mob
+end)
+
+AddToggle(TabFarm, "Tự động Farm quái", false, function(enabled)
+	HubState.AutoFarm = enabled
+	SetStatus(enabled and ("Đang Farm (" .. HubState.SelectedMob .. ")") or "Đã dừng Auto Farm", enabled)
+end)
+
+AddToggle(TabFarm, "Đánh nhanh (Fast Attack)", false, function(enabled)
+	HubState.FastAttack = enabled
+end)
+
+AddSlider(TabFarm, "Độ cao vị trí Farm", 2, 16, 6, function(val)
+	HubState.FarmHeight = val
+end)
+
+-- Tab Dịch Chuyển
+local IslandCoords = {
+	["Đảo Khởi Đầu"] = Vector3.new(0, 20, 0),
+	["Đảo Hải Tặc"] = Vector3.new(140
